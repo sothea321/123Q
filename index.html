@@ -1,75 +1,223 @@
 <!DOCTYPE html>
-<html lang="km">
+<html lang="km" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GDPlayer - Admin Link Converter & Embed Player</title>
+  <title>GDPlayer - Admin Link Converter &amp; Embed Player</title>
+  <!-- Load Tailwind CSS for responsive dark UI -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load HLS.js for adaptive .m3u8 stream playback -->
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
     body {
       font-family: 'Inter', 'Kantumruy Pro', sans-serif;
       background-color: #090d16;
       color: #f8fafc;
     }
-    html.embed-mode, html.embed-mode body {
+
+    /* Fullscreen borderless styling for standalone ?embed=1 or preview mode */
+    html.embed-mode,
+    html.embed-mode body {
       margin: 0;
       padding: 0;
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #000;
+      background: #000000;
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col bg-[#090d16] text-slate-50">
 
-  <!-- Top Navbar (Hidden in Standalone Embed View & Normal Public View unless Admin) -->
-  <header id="mainHeader" class="hidden border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-40">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-white shadow-lg shadow-indigo-500/30">
+  <!-- Top Navigation Header (Hidden in Standalone Embed Mode) -->
+  <header id="mainHeader" class="border-b border-slate-800/90 bg-[#0e1526]/95 backdrop-blur sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center font-bold text-white shadow-lg shadow-indigo-600/30 shrink-0">
           GD
         </div>
-        <div>
-          <h1 class="font-bold text-base sm:text-lg tracking-tight text-white">GDPlayer <span class="text-xs font-normal text-indigo-400 bg-indigo-500/10 border border-indigo-500/30 px-2 py-0.5 rounded-full ml-1">Embed System</span></h1>
-          <p class="text-xs text-slate-400 hidden sm:block">ប្រព័ន្ធចាក់វីដេអូ និងបំប្លែងលីញសម្រាប់តែ Admin</p>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="font-bold text-base sm:text-lg tracking-tight text-white truncate">GDPlayer</h1>
+            <span class="text-[11px] font-medium text-indigo-300 bg-indigo-500/15 border border-indigo-500/30 px-2 py-0.5 rounded-full">
+              Embed System
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 hidden sm:block truncate">
+            ប្រព័ន្ធចាក់វីដេអូ និងបំប្លែងលីញសម្រាប់តែ Admin
+          </p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
-        <span id="roleBadge" class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+      <!-- Role Indicator & Admin Session Controls (Hidden for normal public visitors unless ?admin=1 or logged in) -->
+      <div id="roleControls" class="hidden items-center gap-2 shrink-0">
+        <span
+          id="roleBadge"
+          class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700"
+        >
           👁️ Public Viewer
         </span>
-        <button id="adminToggleBtn" onclick="openAdminModal()" class="hidden px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-indigo-600 hover:bg-indigo-500 text-white transition flex items-center gap-1.5 shadow">
+        <button
+          id="adminToggleBtn"
+          type="button"
+          onclick="openAdminModal()"
+          class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-indigo-600 hover:bg-indigo-500 text-white transition flex items-center gap-1.5 shadow cursor-pointer"
+        >
           🔒 Admin Login
         </button>
-        <button id="adminLogoutBtn" onclick="logoutAdmin()" class="hidden px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 transition">
+        <button
+          id="adminLogoutBtn"
+          type="button"
+          onclick="logoutAdmin()"
+          class="hidden px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 transition cursor-pointer"
+        >
           🚪 Logout Admin
         </button>
       </div>
     </div>
   </header>
 
-  <!-- Main Content -->
-  <main id="mainContainer" class="w-screen h-screen p-0 m-0 max-w-none">
+  <!-- Main Workspace -->
+  <main id="mainContainer" class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
 
-    <!-- Standalone Embed Exit Bar (Only shown when Admin clicks "Preview Public Embed") -->
-    <div id="previewBanner" class="hidden fixed top-3 right-3 z-50 bg-slate-900/90 border border-slate-700 px-3 py-1.5 rounded-lg shadow-xl flex items-center gap-3 text-xs">
-      <span class="text-emerald-400 font-medium">👁️ កំពុងមើលទម្រង់ Public Embed</span>
-      <button onclick="exitEmbedPreview()" class="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-500 text-white rounded font-medium">
+    <!-- Floating Exit Bar When Admin Previews Public Embed View -->
+    <div
+      id="previewBanner"
+      class="hidden fixed top-3 right-3 z-50 bg-slate-900/95 border border-slate-700 px-3.5 py-2 rounded-xl shadow-2xl flex items-center gap-3 text-xs backdrop-blur"
+    >
+      <span class="text-emerald-400 font-medium">👁️ កំពុងមើលទម្រង់ Public Embed (គ្មានផ្ទាំង Admin)</span>
+      <button
+        type="button"
+        onclick="exitEmbedPreview()"
+        class="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-medium transition cursor-pointer"
+      >
         ត្រឡប់ទៅ Admin
       </button>
     </div>
 
-    <!-- Video Player Box -->
-    <section id="playerWrapper" class="relative w-full h-full bg-black overflow-hidden">
+    <!-- Video Player Section -->
+    <section
+      id="playerWrapper"
+      class="relative w-full aspect-video bg-black rounded-2xl overflow-hidden border border-slate-800 shadow-2xl"
+    >
+      <!-- Watermark Logo Overlay (Renders over Drive iframe & HTML5 player) -->
+      <a
+        id="playerLogoOverlay"
+        href="#"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="hidden absolute z-30 transition-opacity duration-200 select-none pointer-events-auto"
+        style="top: 16px; left: 16px; opacity: 0.85;"
+      >
+        <img
+          id="playerLogoImg"
+          src=""
+          alt="Player Logo"
+          class="h-8 sm:h-10 w-auto max-w-[150px] object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)] rounded"
+          onerror="this.parentElement.classList.add('hidden')"
+        />
+      </a>
+
+      <!-- Pre-Roll Skippable Video Ad Overlay -->
+      <div
+        id="preRollAdOverlay"
+        class="hidden absolute inset-0 z-40 bg-black flex flex-col items-center justify-center"
+      >
+        <video
+          id="adVideoPlayer"
+          class="w-full h-full object-contain bg-black cursor-pointer"
+          playsinline
+          onclick="handleAdVideoClick()"
+        ></video>
+
+        <!-- Top-Left Ad Badge & Advertiser Link -->
+        <div class="absolute top-3 left-3 sm:top-4 sm:left-4 z-10 flex items-center gap-2 bg-black/75 backdrop-blur-md border border-white/15 px-3 py-1.5 rounded-lg text-xs">
+          <span class="px-1.5 py-0.5 rounded bg-amber-500 text-black font-bold text-[10px] uppercase tracking-wider">Ad</span>
+          <span class="text-slate-200">ពាណិជ្ជកម្ម (Sponsored)</span>
+          <a
+            id="adVisitLink"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hidden text-sky-400 hover:text-sky-300 underline font-medium ml-1"
+          >
+            ចូលមើល (Visit) ↗
+          </a>
+        </div>
+
+        <!-- Bottom-Left Sound / Mute Toggle for Autoplay Compliance -->
+        <button
+          id="adMuteBtn"
+          type="button"
+          onclick="toggleAdMute()"
+          class="absolute bottom-4 left-4 z-10 bg-black/75 hover:bg-black/90 text-white border border-white/20 px-3 py-1.5 rounded-lg text-xs font-medium backdrop-blur-md transition cursor-pointer"
+        >
+          🔊 សំឡេង (Unmute)
+        </button>
+
+        <!-- Bottom-Right Skip Countdown / Skip Ad Button -->
+        <button
+          id="skipAdBtn"
+          type="button"
+          disabled
+          onclick="finishPreRollAd()"
+          class="absolute bottom-4 right-4 z-10 bg-black/80 text-slate-300 border border-white/25 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold backdrop-blur-md shadow-xl transition disabled:opacity-85 disabled:cursor-not-allowed"
+        >
+          រំលងពាណិជ្ជកម្មក្នុង 5s...
+        </button>
+      </div>
+
+      <!-- Bottom Image Banner Ad Overlay -->
+      <div
+        id="bannerAdOverlay"
+        class="hidden absolute bottom-12 sm:bottom-14 left-1/2 -translate-x-1/2 z-30 max-w-[92%] sm:max-w-[75%] transition-all duration-300"
+      >
+        <div class="relative bg-slate-950/90 border border-white/20 rounded-xl shadow-2xl overflow-hidden backdrop-blur-sm">
+          <span class="absolute top-1 left-1.5 z-10 px-1.5 py-0.5 rounded bg-black/75 text-[9px] font-bold uppercase tracking-wider text-amber-400 border border-amber-400/30">
+            Ad
+          </span>
+          <button
+            type="button"
+            title="បិទផ្ទាំងពាណិជ្ជកម្ម"
+            onclick="closeBannerAd()"
+            class="absolute top-1 right-1.5 z-10 w-6 h-6 rounded-full bg-black/80 hover:bg-rose-600 text-white text-xs font-bold flex items-center justify-center border border-white/20 transition cursor-pointer"
+          >
+            ✕
+          </button>
+          <a
+            id="bannerAdLink"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="block"
+          >
+            <img
+              id="bannerAdImg"
+              src=""
+              alt="Advertisement Banner"
+              class="max-h-16 sm:max-h-20 w-auto object-contain mx-auto block"
+              onerror="document.getElementById('bannerAdOverlay').classList.add('hidden')"
+            />
+          </a>
+        </div>
+      </div>
+
       <!-- Google Drive / Iframe Embed Container -->
       <div id="iframeContainer" class="w-full h-full relative">
-        <iframe id="driveIframe" class="w-full h-full border-0" allow="autoplay; fullscreen" allowfullscreen></iframe>
-        <!-- Shield to block Google Drive top-right pop-out button -->
-        <div id="popoutShield" title="Pop-out Blocked" class="absolute top-0 right-0 w-16 h-16 bg-transparent z-10"></div>
+        <iframe
+          id="driveIframe"
+          class="w-full h-full border-0"
+          allow="autoplay; fullscreen; encrypted-media"
+          allowfullscreen
+        ></iframe>
+        <!-- Shield blocking accidental clicks on Google Drive's top-right pop-out icon -->
+        <div
+          id="popoutShield"
+          title="Pop-out Blocked"
+          class="absolute top-0 right-0 w-16 h-16 bg-transparent z-10"
+        ></div>
       </div>
 
       <!-- Direct HTML5 / HLS Video Container -->
@@ -77,33 +225,64 @@
         <video id="videoPlayer" class="w-full h-full" controls playsinline></video>
       </div>
 
-      <!-- Empty / Waiting Overlay -->
-      <div id="emptyState" class="hidden absolute inset-0 bg-slate-950 flex flex-col items-center justify-center text-center p-6 z-20">
-        <div class="w-14 h-14 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center text-2xl mb-3">🎬</div>
+      <!-- Empty / Waiting State -->
+      <div
+        id="emptyState"
+        class="hidden absolute inset-0 bg-slate-950 flex flex-col items-center justify-center text-center p-6 z-20"
+      >
+        <div class="w-14 h-14 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center text-2xl mb-3">
+          🎬
+        </div>
         <h2 class="text-base sm:text-lg font-semibold text-white">មិនទាន់មានវីដេអូត្រូវចាក់ទេ</h2>
-        <p class="text-xs sm:text-sm text-slate-400 max-w-md mt-1">សូមប្រើ Embed Link ដែលបង្កើតដោយ Admin ដើម្បីចាក់វីដេអូ។</p>
+        <p class="text-xs sm:text-sm text-slate-400 max-w-md mt-1">
+          សូមប្រើ Embed Link ដែលបង្កើតដោយ Admin ឬចូលគណនី Admin ដើម្បីបំប្លែងលីញ Google Drive ថ្មី។
+        </p>
       </div>
     </section>
 
+    <!-- Notification / Status Banner -->
+    <div
+      id="statusBanner"
+      class="hidden rounded-xl px-4 py-3 text-xs sm:text-sm border flex items-center justify-between gap-3"
+    >
+      <span id="statusBannerText"></span>
+      <button
+        type="button"
+        onclick="hideStatusBanner()"
+        class="text-xs opacity-75 hover:opacity-100 cursor-pointer"
+      >
+        ✕
+      </button>
+    </div>
+
     <!-- ADMIN ONLY PANEL: Link Converter & Embed Generator -->
-    <section id="adminPanel" class="hidden bg-slate-900 border border-indigo-500/30 rounded-xl p-5 shadow-xl space-y-5">
+    <section
+      id="adminPanel"
+      class="hidden bg-[#0e1526] border border-indigo-500/30 rounded-2xl p-5 shadow-xl space-y-5"
+    >
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
         <div>
           <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-            🛠️ Admin Link Converter & Embed Generator
+            🛠️ Admin Link Converter &amp; Embed Generator
           </h2>
-          <p class="text-xs text-slate-400 mt-0.5">មានតែ Admin ប៉ុណ្ណោះដែលអាចបំប្លែងលីញ Google Drive និងបង្កើត Embed Link បាន</p>
+          <p class="text-xs text-slate-400 mt-0.5">
+            មានតែ Admin ប៉ុណ្ណោះដែលអាចបំប្លែងលីញ Google Drive និងបង្កើត Embed Link បាន
+          </p>
         </div>
         <div class="flex items-center gap-2">
-          <button onclick="openChangePassModal()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
+          <button
+            type="button"
+            onclick="openChangePassModal()"
+            class="text-xs px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer"
+          >
             🔑 ប្តូរពាក្យសម្ងាត់ Admin
           </button>
         </div>
       </div>
 
-      <!-- Step 1: Input URL -->
+      <!-- Step 1: Source URL Input -->
       <div class="space-y-2">
-        <label class="block text-xs sm:text-sm font-medium text-slate-300">
+        <label for="rawUrlInput" class="block text-xs sm:text-sm font-medium text-slate-300">
           ១. បញ្ចូលលីញ Google Drive ឬ Direct Video (.mp4 / .m3u8)
         </label>
         <div class="flex flex-col sm:flex-row gap-2">
@@ -111,128 +290,651 @@
             id="rawUrlInput"
             type="text"
             placeholder="ឧទាហរណ៍៖ https://drive.google.com/file/d/FILE_ID/view?usp=sharing&resourcekey=..."
-            class="flex-1 bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:outline-none rounded-lg px-3.5 py-2.5 text-sm text-white placeholder-slate-500"
+            onkeydown="if(event.key==='Enter') convertAndLoad()"
+            class="flex-1 bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500"
           />
-          <button onclick="convertAndLoad()" class="px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition shrink-0 shadow-lg shadow-indigo-600/20">
-            ⚡ Convert & Load
+          <button
+            type="button"
+            onclick="convertAndLoad()"
+            class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition shrink-0 shadow-lg shadow-indigo-600/20 cursor-pointer"
+          >
+            ⚡ Convert &amp; Load
           </button>
         </div>
-        <div class="flex flex-wrap items-center gap-3 pt-1 text-xs text-slate-400">
-          <label class="flex items-center gap-1.5 cursor-pointer">
-            <input type="checkbox" id="blockPopoutCheck" checked onchange="toggleShield()" class="rounded bg-slate-800 border-slate-600 text-indigo-600" />
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs text-slate-400">
+          <label class="flex items-center gap-1.5 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              id="blockPopoutCheck"
+              checked
+              onchange="toggleShield()"
+              class="rounded bg-slate-800 border-slate-600 text-indigo-600"
+            />
             <span>បិទប៊ូតុង Pop-out ខាងស្តាំលើ (Hide Drive Pop-out)</span>
           </label>
           <span id="parseStatus" class="text-emerald-400 font-medium"></span>
         </div>
       </div>
 
-      <!-- Step 2: Generated Standalone Embed Link & Iframe -->
-      <div id="outputBox" class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-800">
-        <!-- Standalone Embed Link -->
-        <div class="space-y-1.5">
+      <!-- Step 2: Branding & Ads Configuration (Logo + Video Skip Ad + Image Banner Ad) -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 pt-3 border-t border-slate-800">
+
+        <!-- Card A: Watermark Logo Settings -->
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-3">
           <div class="flex items-center justify-between">
-            <label class="text-xs font-semibold text-indigo-400 uppercase tracking-wider">Standalone Embed Link (សម្រាប់ចែករំលែក)</label>
-            <div class="flex gap-2">
-              <button onclick="previewPublicEmbed()" class="text-xs text-emerald-400 hover:underline">👁️ Preview Public Embed</button>
-              <button onclick="copyText('embedUrlOutput', this)" class="text-xs bg-slate-800 hover:bg-slate-700 text-white px-2.5 py-1 rounded">Copy Link</button>
+            <h3 class="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
+              🏷️ ២. Logo លើ Player
+            </h3>
+            <label class="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer select-none">
+              <input id="logoEnableCheck" type="checkbox" checked class="rounded bg-slate-800 border-slate-600 text-indigo-600" />
+              <span>បើកប្រើ</span>
+            </label>
+          </div>
+          <div class="space-y-2">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Logo Image URL (PNG/SVG)</label>
+              <input
+                id="logoUrlInput"
+                type="text"
+                placeholder="https://example.com/logo.png"
+                class="w-full bg-slate-900 border border-slate-700 focus:border-indigo-500 focus:outline-none rounded-lg px-2.5 py-1.5 text-xs text-white"
+              />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Logo Click Link (ស្រេចចិត្ត)</label>
+              <input
+                id="logoLinkInput"
+                type="text"
+                placeholder="https://yourwebsite.com"
+                class="w-full bg-slate-900 border border-slate-700 focus:border-indigo-500 focus:outline-none rounded-lg px-2.5 py-1.5 text-xs text-white"
+              />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">ទីតាំង (Corner)</label>
+                <select
+                  id="logoPosSelect"
+                  class="w-full bg-slate-900 border border-slate-700 focus:border-indigo-500 focus:outline-none rounded-lg px-2 py-1.5 text-xs text-white"
+                >
+                  <option value="tl">លើ-ឆ្វេង (Top-Left)</option>
+                  <option value="tr">លើ-ស្តាំ (Top-Right)</option>
+                  <option value="bl">ក្រោម-ឆ្វេង (Bottom-Left)</option>
+                  <option value="br">ក្រោម-ស្តាំ (Bottom-Right)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">ភាពច្បាស់ (<span id="logoOpacityVal">85</span>%)</label>
+                <input
+                  id="logoOpacityInput"
+                  type="range"
+                  min="20"
+                  max="100"
+                  value="85"
+                  oninput="document.getElementById('logoOpacityVal').textContent = this.value"
+                  class="w-full accent-indigo-500 mt-1.5"
+                />
+              </div>
             </div>
           </div>
-          <input id="embedUrlOutput" type="text" readonly class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-300 font-mono" />
         </div>
 
-        <!-- Iframe Code -->
-        <div class="space-y-1.5">
+        <!-- Card B: Pre-Roll Skippable Video Ad -->
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-3">
           <div class="flex items-center justify-between">
-            <label class="text-xs font-semibold text-indigo-400 uppercase tracking-wider">HTML Iframe Code (ដាក់លើ Website)</label>
-            <button onclick="copyText('iframeCodeOutput', this)" class="text-xs bg-slate-800 hover:bg-slate-700 text-white px-2.5 py-1 rounded">Copy Iframe</button>
+            <h3 class="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
+              🎬 ៣. Ads Video Skip
+            </h3>
+            <label class="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer select-none">
+              <input id="vadEnableCheck" type="checkbox" class="rounded bg-slate-800 border-slate-600 text-indigo-600" />
+              <span>បើកប្រើ</span>
+            </label>
           </div>
-          <input id="iframeCodeOutput" type="text" readonly class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-300 font-mono" />
+          <div class="space-y-2">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Ad Video URL (.mp4)</label>
+              <input
+                id="vadUrlInput"
+                type="text"
+                placeholder="https://example.com/ad-video.mp4"
+                class="w-full bg-slate-900 border border-slate-700 focus:border-indigo-500 focus:outline-none rounded-lg px-2.5 py-1.5 text-xs text-white"
+              />
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div class="col-span-2">
+                <label class="block text-[11px] text-slate-400 mb-1">Ad Click Link</label>
+                <input
+                  id="vadLinkInput"
+                  type="text"
+                  placeholder="https://sponsor.com"
+                  class="w-full bg-slate-900 border border-slate-700 focus:border-indigo-500 focus:outline-none rounded-lg px-2.5 py-1.5 text-xs text-white"
+                />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Skip (វិនាទី)</label>
+                <input
+                  id="vadSkipInput"
+                  type="number"
+                  min="1"
+                  max="60"
+                  value="5"
+                  class="w-full bg-slate-900 border border-slate-700 focus:border-indigo-500 focus:outline-none rounded-lg px-2.5 py-1.5 text-xs text-white"
+                />
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-500">
+              លេងមុនវីដេអូដើម ហើយអនុញ្ញាតឱ្យអ្នកមើលចុច Skip ក្រោយអស់វិនាទីកំណត់។
+            </p>
+          </div>
+        </div>
+
+        <!-- Card C: Image Banner Ad -->
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
+              🖼️ ៤. Ads Img Banner
+            </h3>
+            <label class="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer select-none">
+              <input id="badEnableCheck" type="checkbox" class="rounded bg-slate-800 border-slate-600 text-indigo-600" />
+              <span>បើកប្រើ</span>
+            </label>
+          </div>
+          <div class="space-y-2">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Banner Image URL (PNG/JPG/GIF)</label>
+              <input
+                id="badUrlInput"
+                type="text"
+                placeholder="https://placehold.co/728x90/1e1b4b/ffffff?text=Your+Banner+Ad"
+                class="w-full bg-slate-900 border border-slate-700 focus:border-indigo-500 focus:outline-none rounded-lg px-2.5 py-1.5 text-xs text-white"
+              />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Banner Click Link</label>
+              <input
+                id="badLinkInput"
+                type="text"
+                placeholder="https://sponsor-banner.com"
+                class="w-full bg-slate-900 border border-slate-700 focus:border-indigo-500 focus:outline-none rounded-lg px-2.5 py-1.5 text-xs text-white"
+              />
+            </div>
+            <div class="flex items-center justify-between pt-0.5">
+              <label class="flex items-center gap-1.5 text-[11px] text-slate-400 cursor-pointer select-none">
+                <input id="badReopenCheck" type="checkbox" class="rounded bg-slate-800 border-slate-600 text-indigo-600" />
+                <span>បង្ហាញឡើងវិញក្រោយបិទ 30s</span>
+              </label>
+              <button
+                type="button"
+                onclick="convertAndLoad()"
+                class="text-[11px] text-indigo-400 hover:underline font-medium cursor-pointer"
+              >
+                ↻ Apply Changes
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Step 3: Generated Standalone Embed Link & HTML Iframe -->
+      <div id="outputBox" class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-slate-800">
+        <!-- Standalone Embed Link -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="embedUrlOutput" class="text-xs font-semibold text-indigo-400 uppercase tracking-wider">
+              Standalone Embed Link (សម្រាប់ចែករំលែក)
+            </label>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                onclick="previewPublicEmbed()"
+                class="text-xs text-emerald-400 hover:underline cursor-pointer"
+              >
+                👁️ Preview Public Embed
+              </button>
+              <button
+                type="button"
+                onclick="copyText('embedUrlOutput', this)"
+                class="text-xs bg-slate-800 hover:bg-slate-700 text-white px-2.5 py-1 rounded-lg transition cursor-pointer"
+              >
+                Copy Link
+              </button>
+            </div>
+          </div>
+          <input
+            id="embedUrlOutput"
+            type="text"
+            readonly
+            class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-sky-300 font-mono"
+          />
+        </div>
+
+        <!-- HTML Iframe Code -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="iframeCodeOutput" class="text-xs font-semibold text-indigo-400 uppercase tracking-wider">
+              HTML Iframe Code (ដាក់លើ Website)
+            </label>
+            <button
+              type="button"
+              onclick="copyText('iframeCodeOutput', this)"
+              class="text-xs bg-slate-800 hover:bg-slate-700 text-white px-2.5 py-1 rounded-lg transition cursor-pointer"
+            >
+              Copy Iframe
+            </button>
+          </div>
+          <input
+            id="iframeCodeOutput"
+            type="text"
+            readonly
+            class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-emerald-300 font-mono"
+          />
         </div>
       </div>
     </section>
 
   </main>
 
-  <!-- Admin Login Modal (No password hint displayed) -->
-  <div id="adminModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
+  <!-- Admin Login Modal -->
+  <div
+    id="adminModal"
+    class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="bg-[#0e1526] border border-slate-700 rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-bold text-white">🔐 ចូលគណនី Admin</h3>
-        <button onclick="closeAdminModal()" class="text-slate-400 hover:text-white text-lg">&times;</button>
+        <button
+          type="button"
+          onclick="closeAdminModal()"
+          class="text-slate-400 hover:text-white text-lg leading-none cursor-pointer"
+        >
+          &times;
+        </button>
       </div>
-      <p class="text-xs text-slate-400">សូមបញ្ចូលពាក្យសម្ងាត់ Admin ដើម្បីបន្ត។</p>
+      <p class="text-xs text-slate-400 leading-relaxed">
+        សូមបញ្ចូលពាក្យសម្ងាត់ Admin ដើម្បីបើកមុខងារ Convert Link
+      </p>
       <input
         id="adminPassInput"
         type="password"
         placeholder="វាយពាក្យសម្ងាត់ Admin..."
         onkeydown="if(event.key==='Enter') verifyAdmin()"
-        class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:outline-none rounded-lg px-3.5 py-2.5 text-sm text-white"
+        class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-white"
       />
       <p id="loginError" class="hidden text-xs text-rose-400">ពាក្យសម្ងាត់មិនត្រឹមត្រូវទេ!</p>
       <div class="flex justify-end gap-2 pt-1">
-        <button onclick="closeAdminModal()" class="px-4 py-2 rounded-lg text-xs bg-slate-800 text-slate-300 hover:bg-slate-700">បោះបង់</button>
-        <button onclick="verifyAdmin()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-500">ចូលប្រើ (Login)</button>
+        <button
+          type="button"
+          onclick="closeAdminModal()"
+          class="px-4 py-2 rounded-xl text-xs bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer"
+        >
+          បោះបង់
+        </button>
+        <button
+          type="button"
+          onclick="verifyAdmin()"
+          class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-500 cursor-pointer"
+        >
+          ចូលប្រើ (Login)
+        </button>
       </div>
     </div>
   </div>
 
-  <!-- Change Password Modal -->
-  <div id="changePassModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
+  <!-- Change Admin Password Modal -->
+  <div
+    id="changePassModal"
+    class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="bg-[#0e1526] border border-slate-700 rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
       <h3 class="text-base font-bold text-white">🔑 ប្តូរពាក្យសម្ងាត់ Admin</h3>
       <input
         id="newPassInput"
         type="password"
         placeholder="ពាក្យសម្ងាត់ថ្មី (យ៉ាងតិច 4 តួអក្សរ)"
-        class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:outline-none rounded-lg px-3.5 py-2.5 text-sm text-white"
+        onkeydown="if(event.key==='Enter') saveNewPassword()"
+        class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-white"
       />
       <div class="flex justify-end gap-2">
-        <button onclick="document.getElementById('changePassModal').classList.add('hidden')" class="px-4 py-2 rounded-lg text-xs bg-slate-800 text-slate-300">បោះបង់</button>
-        <button onclick="saveNewPassword()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-500">រក្សាទុក</button>
+        <button
+          type="button"
+          onclick="document.getElementById('changePassModal').classList.add('hidden')"
+          class="px-4 py-2 rounded-xl text-xs bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer"
+        >
+          បោះបង់
+        </button>
+        <button
+          type="button"
+          onclick="saveNewPassword()"
+          class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-500 cursor-pointer"
+        >
+          រក្សាទុក
+        </button>
       </div>
     </div>
   </div>
 
   <script>
+    // Storage keys for Admin password (persisted) and session authentication state
     const PASS_KEY = 'gdplayer_admin_pass';
     const AUTH_KEY = 'gdplayer_is_admin';
+    const INITIAL_DEFAULT_PASS = ['admin', '123'].join('');
+    const DEFAULT_DRIVE_URL =
+      'https://drive.google.com/file/d/0B2uEBKi6AbfLdFVLY3ZqT3o3UlU/view?usp=sharing&resourcekey=0-U1mTGcW-imjEyaFyGrY75A';
+    const DEFAULT_LOGO_URL = 'https://placehold.co/180x52/4f46e5/ffffff?text=GDPlayer+HD';
+    const DEFAULT_AD_VIDEO_URL = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4';
+    const DEFAULT_BANNER_IMG_URL = 'https://placehold.co/728x90/0f172a/38bdf8?text=SPONSOR+BANNER+AD+728x90';
+
     if (!localStorage.getItem(PASS_KEY)) {
-      localStorage.setItem(PASS_KEY, 'admin123');
+      localStorage.setItem(PASS_KEY, INITIAL_DEFAULT_PASS);
     }
 
     let hlsInstance = null;
     let isPreviewingEmbed = false;
+    let isAdminPortalRequested = false;
+    let activeMainSource = null;
+    let adCountdownTimer = null;
+    let bannerReopenTimer = null;
+    let currentAdClickUrl = '';
+    function showStatusBanner(message, type = 'info') {
+      const banner = document.getElementById('statusBanner');
+      const text = document.getElementById('statusBannerText');
+      banner.classList.remove(
+        'hidden',
+        'bg-emerald-950/50',
+        'border-emerald-500/30',
+        'text-emerald-200',
+        'bg-rose-950/50',
+        'border-rose-500/30',
+        'text-rose-200',
+        'bg-sky-950/50',
+        'border-sky-500/30',
+        'text-sky-200'
+      );
 
-    function isAdminEntryAllowed() {
-      const params = new URLSearchParams(window.location.search);
-      return params.get('admin') === '1' || sessionStorage.getItem(AUTH_KEY) === 'true';
+      if (type === 'error') {
+        banner.classList.add('bg-rose-950/50', 'border-rose-500/30', 'text-rose-200');
+      } else if (type === 'success') {
+        banner.classList.add('bg-emerald-950/50', 'border-emerald-500/30', 'text-emerald-200');
+      } else {
+        banner.classList.add('bg-sky-950/50', 'border-sky-500/30', 'text-sky-200');
+      }
+      text.textContent = message;
     }
 
+    function hideStatusBanner() {
+      document.getElementById('statusBanner').classList.add('hidden');
+    }
+
+    // Parse Google Drive URLs (extracting FILE_ID and optional resourcekey) or direct streams
     function parseVideoSource(inputUrl) {
-      const url = inputUrl.trim();
+      const url = (inputUrl || '').trim();
       if (!url) return null;
 
-      const driveMatch = url.match(/(?:drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)|docs\.google\.com\/file\/d\/)([a-zA-Z0-9_-]+)/);
+      const driveMatch = url.match(
+        /(?:drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)|docs\.google\.com\/file\/d\/)([a-zA-Z0-9_-]+)/
+      );
+
       if (driveMatch && driveMatch[1]) {
         const fileId = driveMatch[1];
         const rkMatch = url.match(/[?&]resourcekey=([a-zA-Z0-9_-]+)/i);
         const resourceKey = rkMatch ? rkMatch[1] : '';
         let embedSrc = `https://drive.google.com/file/d/${fileId}/preview`;
-        if (resourceKey) embedSrc += `?resourcekey=${encodeURIComponent(resourceKey)}`;
+        if (resourceKey) {
+          embedSrc += `?resourcekey=${encodeURIComponent(resourceKey)}`;
+        }
         return {
           type: 'gdrive',
           fileId,
           resourceKey,
-          embedSrc
+          embedSrc,
         };
       }
 
       return {
         type: 'direct',
-        directUrl: url
+        directUrl: url,
       };
     }
 
+    // Read current Branding & Ads configuration from Admin form inputs
+    function getAdminMonetizationConfig() {
+      return {
+        logo: {
+          enabled: document.getElementById('logoEnableCheck').checked,
+          url: document.getElementById('logoUrlInput').value.trim(),
+          link: document.getElementById('logoLinkInput').value.trim(),
+          pos: document.getElementById('logoPosSelect').value || 'tl',
+          opacity: parseInt(document.getElementById('logoOpacityInput').value || '85', 10),
+        },
+        videoAd: {
+          enabled: document.getElementById('vadEnableCheck').checked,
+          url: document.getElementById('vadUrlInput').value.trim(),
+          link: document.getElementById('vadLinkInput').value.trim(),
+          skip: Math.max(1, parseInt(document.getElementById('vadSkipInput').value || '5', 10)),
+        },
+        bannerAd: {
+          enabled: document.getElementById('badEnableCheck').checked,
+          url: document.getElementById('badUrlInput').value.trim(),
+          link: document.getElementById('badLinkInput').value.trim(),
+          reopen: document.getElementById('badReopenCheck').checked,
+        },
+      };
+    }
+
+    // Populate Admin form fields from a parsed config object
+    function populateAdminMonetizationForm(cfg) {
+      if (!cfg) return;
+      document.getElementById('logoEnableCheck').checked = !!cfg.logo.enabled;
+      document.getElementById('logoUrlInput').value = cfg.logo.url || '';
+      document.getElementById('logoLinkInput').value = cfg.logo.link || '';
+      document.getElementById('logoPosSelect').value = cfg.logo.pos || 'tl';
+      document.getElementById('logoOpacityInput').value = cfg.logo.opacity || 85;
+      document.getElementById('logoOpacityVal').textContent = cfg.logo.opacity || 85;
+
+      document.getElementById('vadEnableCheck').checked = !!cfg.videoAd.enabled;
+      document.getElementById('vadUrlInput').value = cfg.videoAd.url || '';
+      document.getElementById('vadLinkInput').value = cfg.videoAd.link || '';
+      document.getElementById('vadSkipInput').value = cfg.videoAd.skip || 5;
+
+      document.getElementById('badEnableCheck').checked = !!cfg.bannerAd.enabled;
+      document.getElementById('badUrlInput').value = cfg.bannerAd.url || '';
+      document.getElementById('badLinkInput').value = cfg.bannerAd.link || '';
+      document.getElementById('badReopenCheck').checked = !!cfg.bannerAd.reopen;
+    }
+
+    // Apply Watermark Logo overlay onto the player
+    function applyLogoOverlay(logoCfg) {
+      const overlay = document.getElementById('playerLogoOverlay');
+      const img = document.getElementById('playerLogoImg');
+
+      if (!logoCfg || !logoCfg.enabled || !logoCfg.url) {
+        overlay.classList.add('hidden');
+        return;
+      }
+
+      img.src = logoCfg.url;
+      overlay.style.opacity = String(Math.min(100, Math.max(10, logoCfg.opacity || 85)) / 100);
+      overlay.style.top = '';
+      overlay.style.bottom = '';
+      overlay.style.left = '';
+      overlay.style.right = '';
+
+      const pos = logoCfg.pos || 'tl';
+      if (pos === 'tr') {
+        overlay.style.top = '16px';
+        overlay.style.right = '20px';
+      } else if (pos === 'bl') {
+        overlay.style.bottom = '54px';
+        overlay.style.left = '16px';
+      } else if (pos === 'br') {
+        overlay.style.bottom = '54px';
+        overlay.style.right = '16px';
+      } else {
+        overlay.style.top = '16px';
+        overlay.style.left = '16px';
+      }
+
+      if (logoCfg.link) {
+        overlay.href = logoCfg.link;
+        overlay.style.pointerEvents = 'auto';
+        overlay.style.cursor = 'pointer';
+      } else {
+        overlay.removeAttribute('href');
+        overlay.style.pointerEvents = 'none';
+        overlay.style.cursor = 'default';
+      }
+
+      overlay.classList.remove('hidden');
+    }
+
+    // Apply Overlay Image Banner Ad
+    let activeBannerConfig = null;
+    function applyBannerAdOverlay(bannerCfg) {
+      activeBannerConfig = bannerCfg;
+      if (bannerReopenTimer) {
+        clearTimeout(bannerReopenTimer);
+        bannerReopenTimer = null;
+      }
+
+      const overlay = document.getElementById('bannerAdOverlay');
+      const img = document.getElementById('bannerAdImg');
+      const link = document.getElementById('bannerAdLink');
+
+      if (!bannerCfg || !bannerCfg.enabled || !bannerCfg.url) {
+        overlay.classList.add('hidden');
+        return;
+      }
+
+      img.src = bannerCfg.url;
+      if (bannerCfg.link) {
+        link.href = bannerCfg.link;
+        link.style.pointerEvents = 'auto';
+      } else {
+        link.removeAttribute('href');
+        link.style.pointerEvents = 'none';
+      }
+
+      overlay.classList.remove('hidden');
+    }
+
+    function closeBannerAd() {
+      document.getElementById('bannerAdOverlay').classList.add('hidden');
+      if (activeBannerConfig && activeBannerConfig.reopen) {
+        bannerReopenTimer = setTimeout(() => {
+          if (activeBannerConfig && activeBannerConfig.enabled && activeBannerConfig.url) {
+            document.getElementById('bannerAdOverlay').classList.remove('hidden');
+          }
+        }, 30000);
+      }
+    }
+
+    // Pre-Roll Skippable Video Ad Playback Controller
+    function startPreRollVideoAd(videoAdCfg, mainSource) {
+      const adOverlay = document.getElementById('preRollAdOverlay');
+      const adVideo = document.getElementById('adVideoPlayer');
+      const skipBtn = document.getElementById('skipAdBtn');
+      const visitLink = document.getElementById('adVisitLink');
+      const muteBtn = document.getElementById('adMuteBtn');
+
+      if (adCountdownTimer) {
+        clearInterval(adCountdownTimer);
+        adCountdownTimer = null;
+      }
+
+      if (!videoAdCfg || !videoAdCfg.enabled || !videoAdCfg.url) {
+        adOverlay.classList.add('hidden');
+        adVideo.pause();
+        adVideo.removeAttribute('src');
+        loadSourceIntoPlayer(mainSource);
+        return;
+      }
+
+      // Pause/clear underlying main player until pre-roll finishes or is skipped
+      document.getElementById('driveIframe').src = '';
+      const mainVideo = document.getElementById('videoPlayer');
+      mainVideo.pause();
+
+      currentAdClickUrl = videoAdCfg.link || '';
+      if (currentAdClickUrl) {
+        visitLink.href = currentAdClickUrl;
+        visitLink.classList.remove('hidden');
+      } else {
+        visitLink.classList.add('hidden');
+      }
+
+      let remaining = Math.max(1, parseInt(videoAdCfg.skip || '5', 10));
+      skipBtn.disabled = true;
+      skipBtn.className =
+        'absolute bottom-4 right-4 z-10 bg-black/80 text-slate-300 border border-white/25 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold backdrop-blur-md shadow-xl transition disabled:opacity-85 disabled:cursor-not-allowed';
+      skipBtn.textContent = `រំលងពាណិជ្ជកម្មក្នុង ${remaining}s...`;
+
+      adOverlay.classList.remove('hidden');
+      adVideo.src = videoAdCfg.url;
+      adVideo.muted = false;
+      muteBtn.textContent = '🔇 បិទសំឡេង (Mute)';
+
+      adVideo.onended = () => finishPreRollAd();
+      adVideo.onerror = () => finishPreRollAd();
+
+      const playPromise = adVideo.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {
+          // Fallback to muted autoplay if browser blocks unmuted autoplay
+          adVideo.muted = true;
+          muteBtn.textContent = '🔊 បើកសំឡេង (Unmute)';
+          adVideo.play().catch(() => finishPreRollAd());
+        });
+      }
+
+      adCountdownTimer = setInterval(() => {
+        remaining -= 1;
+        if (remaining > 0) {
+          skipBtn.textContent = `រំលងពាណិជ្ជកម្មក្នុង ${remaining}s...`;
+        } else {
+          clearInterval(adCountdownTimer);
+          adCountdownTimer = null;
+          skipBtn.disabled = false;
+          skipBtn.className =
+            'absolute bottom-4 right-4 z-10 bg-indigo-600 hover:bg-indigo-500 text-white border border-indigo-400/50 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-xl transition cursor-pointer';
+          skipBtn.textContent = 'រំលងពាណិជ្ជកម្ម ⏭️ / Skip Ad';
+        }
+      }, 1000);
+    }
+
+    function toggleAdMute() {
+      const adVideo = document.getElementById('adVideoPlayer');
+      const muteBtn = document.getElementById('adMuteBtn');
+      adVideo.muted = !adVideo.muted;
+      muteBtn.textContent = adVideo.muted ? '🔊 បើកសំឡេង (Unmute)' : '🔇 បិទសំឡេង (Mute)';
+    }
+
+    function handleAdVideoClick() {
+      if (currentAdClickUrl) {
+        window.open(currentAdClickUrl, '_blank', 'noopener,noreferrer');
+      }
+    }
+
+    function finishPreRollAd() {
+      if (adCountdownTimer) {
+        clearInterval(adCountdownTimer);
+        adCountdownTimer = null;
+      }
+      const adOverlay = document.getElementById('preRollAdOverlay');
+      const adVideo = document.getElementById('adVideoPlayer');
+      adVideo.pause();
+      adVideo.removeAttribute('src');
+      adOverlay.classList.add('hidden');
+
+      if (activeMainSource) {
+        loadSourceIntoPlayer(activeMainSource);
+      }
+    }
+
+    // Load parsed media source into either Google Drive iframe or HTML5/HLS video player
     function loadSourceIntoPlayer(source) {
       const iframeContainer = document.getElementById('iframeContainer');
       const html5Container = document.getElementById('html5Container');
@@ -245,80 +947,90 @@
         return;
       }
 
-      emptyState.classList.add('hidden');
-
-      if (hlsInstance) {
-        hlsInstance.destroy();
-        hlsInstance = null;
-      }
-
-      if (source.type === 'gdrive') {
-        html5Container.classList.add('hidden');
-        videoPlayer.pause();
-        iframeContainer.classList.remove('hidden');
-        driveIframe.src = source.embedSrc;
-      } else {
-        iframeContainer.classList.add('hidden');
-        driveIframe.src = '';
-        html5Container.classList.remove('hidden');
-
-        if (source.directUrl.includes('.m3u8') && Hls.isSupported()) {
-          hlsInstance = new Hls();
-          hlsInstance.loadSource(source.directUrl);
-          hlsInstance.attachMedia(videoPlayer);
-        } else {
-          videoPlayer.src = source.directUrl;
-        }
-      }
-    }
-
-    function updateGeneratedLinks(source) {
-      const baseUrl = window.location.href.split('?')[0];
+    // Generate Standalone Embed URL (?embed=1...) and HTML <iframe> snippet
+    function updateGeneratedLinks(source, cfg) {
+      if (!source) return;
+      const baseUrl = window.location.href.split('?')[0].split('#')[0];
       const params = new URLSearchParams();
       params.set('embed', '1');
 
       if (source.type === 'gdrive') {
         params.set('id', source.fileId);
-        if (source.resourceKey) params.set('rk', source.resourceKey);
+        if (source.resourceKey) {
+          params.set('rk', source.resourceKey);
+        }
       } else {
         params.set('src', source.directUrl);
       }
 
+      // Encode Logo settings into URL when enabled
+      if (cfg && cfg.logo && cfg.logo.enabled && cfg.logo.url) {
+        params.set('logo', cfg.logo.url);
+        if (cfg.logo.link) params.set('logolink', cfg.logo.link);
+        if (cfg.logo.pos && cfg.logo.pos !== 'tl') params.set('logopos', cfg.logo.pos);
+        if (cfg.logo.opacity && cfg.logo.opacity !== 85) params.set('logoop', String(cfg.logo.opacity));
+      }
+
+      // Encode Pre-Roll Video Skip Ad settings into URL when enabled
+      if (cfg && cfg.videoAd && cfg.videoAd.enabled && cfg.videoAd.url) {
+        params.set('vad', cfg.videoAd.url);
+        if (cfg.videoAd.link) params.set('vadlink', cfg.videoAd.link);
+        if (cfg.videoAd.skip && cfg.videoAd.skip !== 5) params.set('vadskip', String(cfg.videoAd.skip));
+      }
+
+      // Encode Image Banner Ad settings into URL when enabled
+      if (cfg && cfg.bannerAd && cfg.bannerAd.enabled && cfg.bannerAd.url) {
+        params.set('bad', cfg.bannerAd.url);
+        if (cfg.bannerAd.link) params.set('badlink', cfg.bannerAd.link);
+        if (cfg.bannerAd.reopen) params.set('badre', '1');
+      }
+
       const fullEmbedUrl = `${baseUrl}?${params.toString()}`;
-      const iframeHtml = `<iframe src="${fullEmbedUrl}" width="100%" height="100%" frameborder="0" allowfullscreen allow="autoplay; fullscreen"></iframe>`;
+      const iframeHtml = `<iframe src="${fullEmbedUrl}" width="100%" height="480" frameborder="0" allowfullscreen allow="autoplay; fullscreen; encrypted-media"></iframe>`;
 
       document.getElementById('embedUrlOutput').value = fullEmbedUrl;
       document.getElementById('iframeCodeOutput').value = iframeHtml;
     }
 
+    // Admin-only Convert & Load handler
     function convertAndLoad() {
       if (sessionStorage.getItem(AUTH_KEY) !== 'true') {
-        alert('មានតែ Admin ប៉ុណ្ណោះដែលមានសិទ្ធិប្រើមុខងារនេះ!');
+        showStatusBanner('មានតែ Admin ប៉ុណ្ណោះដែលមានសិទ្ធិប្រើមុខងារនេះ!', 'error');
         return;
       }
+
       const rawUrl = document.getElementById('rawUrlInput').value;
       const parsed = parseVideoSource(rawUrl);
       if (!parsed) {
-        alert('សូមបញ្ចូលលីញ Google Drive ឬលីញវីដេអូឱ្យបានត្រឹមត្រូវ!');
+        showStatusBanner('សូមបញ្ចូលលីញ Google Drive ឬលីញវីដេអូឱ្យបានត្រឹមត្រូវ!', 'error');
         return;
       }
 
-      loadSourceIntoPlayer(parsed);
-      updateGeneratedLinks(parsed);
+      const cfg = getAdminMonetizationConfig();
+      activeMainSource = parsed;
+
+      applyLogoOverlay(cfg.logo);
+      applyBannerAdOverlay(cfg.bannerAd);
+      startPreRollVideoAd(cfg.videoAd, parsed);
+      updateGeneratedLinks(parsed, cfg);
 
       const statusEl = document.getElementById('parseStatus');
-      statusEl.textContent = parsed.type === 'gdrive'
-        ? `✅ បានបំប្លែង Google Drive ID: ${parsed.fileId}`
-        : `✅ បានផ្ទុក Direct Stream Link`;
+      statusEl.textContent =
+        parsed.type === 'gdrive'
+          ? `✅ បានបំប្លែង Google Drive ID: ${parsed.fileId}${parsed.resourceKey ? ' (with resourcekey)' : ''}`
+          : '✅ បានផ្ទុក Direct Stream Link';
+
+      showStatusBanner('បានបំប្លែងលីញ Logo និង Ads រួចរាល់! អ្នកអាច Copy Embed Link បានហើយ។', 'success');
     }
 
+    // Toggle Google Drive top-right pop-out shield
     function toggleShield() {
       const checked = document.getElementById('blockPopoutCheck').checked;
       document.getElementById('popoutShield').style.display = checked ? 'block' : 'none';
     }
 
+    // Admin modal & authentication controls
     function openAdminModal() {
-      if (!isAdminEntryAllowed()) return;
       document.getElementById('loginError').classList.add('hidden');
       document.getElementById('adminPassInput').value = '';
       document.getElementById('adminModal').classList.remove('hidden');
@@ -336,6 +1048,7 @@
         sessionStorage.setItem(AUTH_KEY, 'true');
         closeAdminModal();
         applyRoleUI();
+        showStatusBanner('ចូលគណនី Admin បានជោគជ័យ! អ្នកអាច Convert Link ឥឡូវនេះ។', 'success');
       } else {
         document.getElementById('loginError').classList.remove('hidden');
       }
@@ -344,125 +1057,189 @@
     function logoutAdmin() {
       sessionStorage.removeItem(AUTH_KEY);
       applyRoleUI();
-    }
-
-    function openChangePassModal() {
-      document.getElementById('newPassInput').value = '';
-      document.getElementById('changePassModal').classList.remove('hidden');
-    }
-
-    function saveNewPassword() {
-      const newPass = document.getElementById('newPassInput').value.trim();
-      if (newPass.length < 4) {
-        alert('ពាក្យសម្ងាត់ត្រូវមានយ៉ាងតិច 4 តួអក្សរ!');
-        return;
-      }
-      localStorage.setItem(PASS_KEY, newPass);
-      document.getElementById('changePassModal').classList.add('hidden');
-      alert('បានប្តូរពាក្យសម្ងាត់ Admin ដោយជោគជ័យ!');
-    }
-
-    function setFullscreenPlayerLayout(isFull) {
-      const main = document.getElementById('mainContainer');
-      const wrapper = document.getElementById('playerWrapper');
-      if (isFull) {
-        document.documentElement.classList.add('embed-mode');
-        main.className = 'w-screen h-screen p-0 m-0 max-w-none';
-        wrapper.className = 'relative w-full h-full bg-black overflow-hidden';
-      } else {
-        document.documentElement.classList.remove('embed-mode');
-        main.className = 'flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-6';
-        wrapper.className = 'relative w-full aspect-video bg-black rounded-xl overflow-hidden border border-slate-800 shadow-2xl';
-      }
-    }
-
+      showStatusBanner('បានចាកចេញពីគណនី Admin។ កំពុងស្ថិតក្នុងទម្រង់ Public Viewer។', 'info');
+    // Sync UI between Admin Link Converter Mode, Secret ?admin=1 Prompt, and Public Viewer Mode
     function applyRoleUI() {
       const isAdmin = sessionStorage.getItem(AUTH_KEY) === 'true';
-      const allowEntry = isAdminEntryAllowed();
-      const mainHeader = document.getElementById('mainHeader');
+      const roleControls = document.getElementById('roleControls');
       const adminPanel = document.getElementById('adminPanel');
       const adminToggleBtn = document.getElementById('adminToggleBtn');
       const adminLogoutBtn = document.getElementById('adminLogoutBtn');
       const roleBadge = document.getElementById('roleBadge');
 
-      if (!allowEntry || isPreviewingEmbed) {
-        mainHeader.classList.add('hidden');
+      if (isPreviewingEmbed) {
+        roleControls.classList.add('hidden');
+        roleControls.classList.remove('flex');
         adminPanel.classList.add('hidden');
-        setFullscreenPlayerLayout(true);
         return;
       }
 
-      mainHeader.classList.remove('hidden');
-      setFullscreenPlayerLayout(false);
-
       if (isAdmin) {
+        roleControls.classList.remove('hidden');
+        roleControls.classList.add('flex');
         adminPanel.classList.remove('hidden');
         adminToggleBtn.classList.add('hidden');
         adminLogoutBtn.classList.remove('hidden');
         roleBadge.textContent = '🛡️ Admin Mode';
-        roleBadge.className = 'text-xs px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40';
-      } else {
+        roleBadge.className =
+          'text-xs px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40';
+      } else if (isAdminPortalRequested) {
+        roleControls.classList.remove('hidden');
+        roleControls.classList.add('flex');
         adminPanel.classList.add('hidden');
         adminToggleBtn.classList.remove('hidden');
         adminLogoutBtn.classList.add('hidden');
-        roleBadge.textContent = '🔒 Admin Gate';
-        roleBadge.className = 'text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700';
+        roleBadge.textContent = '🔐 Admin Access';
+        roleBadge.className =
+          'text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700';
+      } else {
+        // Default public visitor view: hide Admin login button and Admin controls completely
+        roleControls.classList.add('hidden');
+        roleControls.classList.remove('flex');
+        adminPanel.classList.add('hidden');
+        adminToggleBtn.classList.add('hidden');
+        adminLogoutBtn.classList.add('hidden');
       }
     }
 
+    // Preview Public Embed view from Admin panel
     function previewPublicEmbed() {
       isPreviewingEmbed = true;
+      document.documentElement.classList.add('embed-mode');
+      document.getElementById('mainHeader').classList.add('hidden');
+      document.getElementById('adminPanel').classList.add('hidden');
       document.getElementById('previewBanner').classList.remove('hidden');
-      applyRoleUI();
+
+      const main = document.getElementById('mainContainer');
+      main.className = 'w-screen h-screen p-0 m-0 max-w-none';
+      const wrapper = document.getElementById('playerWrapper');
+      wrapper.className = 'w-full h-full rounded-none border-0';
     }
 
     function exitEmbedPreview() {
       isPreviewingEmbed = false;
+      document.documentElement.classList.remove('embed-mode');
+      document.getElementById('mainHeader').classList.remove('hidden');
       document.getElementById('previewBanner').classList.add('hidden');
+
+      const main = document.getElementById('mainContainer');
+      main.className = 'flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-6';
+      const wrapper = document.getElementById('playerWrapper');
+      wrapper.className =
+        'relative w-full aspect-video bg-black rounded-2xl overflow-hidden border border-slate-800 shadow-2xl';
       applyRoleUI();
     }
 
+    // Copy helper compatible with sandboxed frames and standard browsers
     function copyText(inputId, btn) {
       const el = document.getElementById(inputId);
+      if (!el || !el.value) return;
       el.select();
-      navigator.clipboard.writeText(el.value);
-      const old = btn.textContent;
+
+      const tempInput = document.createElement('textarea');
+      tempInput.value = el.value;
+      tempInput.style.position = 'fixed';
+      tempInput.style.left = '-9999px';
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+      } catch {
+        // Ignore fallback error; selection remains highlighted
+      }
+      document.body.removeChild(tempInput);
+
+      const oldText = btn.textContent;
       btn.textContent = 'Copied!';
-      setTimeout(() => (btn.textContent = old), 1500);
+      setTimeout(() => {
+        btn.textContent = oldText;
+      }, 1500);
     }
 
+    // Initialize player state on page load
     window.addEventListener('DOMContentLoaded', () => {
       const params = new URLSearchParams(window.location.search);
       const isEmbedParam = params.get('embed') === '1';
+      isAdminPortalRequested = params.get('admin') === '1';
       const driveId = params.get('id');
       const resourceKey = params.get('rk') || '';
       const directSrc = params.get('src');
 
+      // Parse Logo, Video Skip Ad, and Banner Ad from URL query parameters
+      const urlLogo = params.get('logo');
+      const urlVad = params.get('vad');
+      const urlBad = params.get('bad');
+
+      const hasUrlMonetization = !!(urlLogo || urlVad || urlBad || driveId || directSrc);
+      const parsedConfig = {
+        logo: {
+          enabled: hasUrlMonetization ? !!urlLogo : true,
+          url: urlLogo || (!hasUrlMonetization ? DEFAULT_LOGO_URL : ''),
+          link: params.get('logolink') || '',
+          pos: params.get('logopos') || 'tl',
+          opacity: parseInt(params.get('logoop') || '85', 10),
+        },
+        videoAd: {
+          enabled: !!urlVad,
+          url: urlVad || (!hasUrlMonetization ? DEFAULT_AD_VIDEO_URL : ''),
+          link: params.get('vadlink') || '',
+          skip: Math.max(1, parseInt(params.get('vadskip') || '5', 10)),
+        },
+        bannerAd: {
+          enabled: !!urlBad,
+          url: urlBad || (!hasUrlMonetization ? DEFAULT_BANNER_IMG_URL : ''),
+          link: params.get('badlink') || '',
+          reopen: params.get('badre') === '1',
+        },
+      };
+
+      populateAdminMonetizationForm(parsedConfig);
+
       if (isEmbedParam) {
-        isPreviewingEmbed = true;
-      }
-
-      applyRoleUI();
-
-      // Auto-open login modal when visiting ?admin=1 if not yet logged in
-      if (params.get('admin') === '1' && sessionStorage.getItem(AUTH_KEY) !== 'true') {
-        openAdminModal();
+        document.documentElement.classList.add('embed-mode');
+        document.getElementById('mainHeader').classList.add('hidden');
+        document.getElementById('roleControls').classList.add('hidden');
+        document.getElementById('adminPanel').classList.add('hidden');
+        const main = document.getElementById('mainContainer');
+        main.className = 'w-screen h-screen p-0 m-0 max-w-none';
+        const wrapper = document.getElementById('playerWrapper');
+        wrapper.className = 'w-full h-full rounded-none border-0';
+      } else {
+        applyRoleUI();
+        if (!isEmbedParam && isAdminPortalRequested && sessionStorage.getItem(AUTH_KEY) !== 'true') {
+          openAdminModal();
+        }
       }
 
       if (driveId) {
-        let embedSrc = `https://drive.google.com/file/d/${driveId}/preview`;
-        if (resourceKey) embedSrc += `?resourcekey=${encodeURIComponent(resourceKey)}`;
-        loadSourceIntoPlayer({ type: 'gdrive', fileId: driveId, resourceKey, embedSrc });
+        let embedSrc = `https://drive.google.com/file/d/${encodeURIComponent(driveId)}/preview`;
+        if (resourceKey) {
+          embedSrc += `?resourcekey=${encodeURIComponent(resourceKey)}`;
+        }
+        const parsedDrive = { type: 'gdrive', fileId: driveId, resourceKey, embedSrc };
+        activeMainSource = parsedDrive;
+        applyLogoOverlay(parsedConfig.logo);
+        applyBannerAdOverlay(parsedConfig.bannerAd);
+        startPreRollVideoAd(parsedConfig.videoAd, parsedDrive);
+        updateGeneratedLinks(parsedDrive, parsedConfig);
       } else if (directSrc) {
-        loadSourceIntoPlayer({ type: 'direct', directUrl: directSrc });
-      } else if (isAdminEntryAllowed()) {
-        const defaultUrl = 'https://drive.google.com/file/d/0B2uEBKi6AbfLdFVLY3ZqT3o3UlU/view?usp=sharing&resourcekey=0-U1mTGcW-imjEyaFyGrY75A';
-        document.getElementById('rawUrlInput').value = defaultUrl;
-        const parsed = parseVideoSource(defaultUrl);
-        loadSourceIntoPlayer(parsed);
-        updateGeneratedLinks(parsed);
+        const parsedDirect = { type: 'direct', directUrl: directSrc };
+        activeMainSource = parsedDirect;
+        applyLogoOverlay(parsedConfig.logo);
+        applyBannerAdOverlay(parsedConfig.bannerAd);
+        startPreRollVideoAd(parsedConfig.videoAd, parsedDirect);
+        updateGeneratedLinks(parsedDirect, parsedConfig);
       } else {
-        loadSourceIntoPlayer(null);
+        // Pre-load default Google Drive URL & sample branding/ads settings for Admin
+        document.getElementById('rawUrlInput').value = DEFAULT_DRIVE_URL;
+        const parsedDefault = parseVideoSource(DEFAULT_DRIVE_URL);
+        activeMainSource = parsedDefault;
+        applyLogoOverlay(parsedConfig.logo);
+        applyBannerAdOverlay(parsedConfig.bannerAd);
+        startPreRollVideoAd(parsedConfig.videoAd, parsedDefault);
+        updateGeneratedLinks(parsedDefault, parsedConfig);
+        document.getElementById('parseStatus').textContent =
+          `✅ Pre-loaded Google Drive ID: ${parsedDefault.fileId}`;
       }
     });
   </script>
