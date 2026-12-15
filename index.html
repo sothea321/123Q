@@ -51,8 +51,8 @@
         </div>
       </div>
 
-      <!-- Role Indicator & Admin Session Controls (Hidden for normal public visitors unless ?admin=1 or logged in) -->
-      <div id="roleControls" class="hidden items-center gap-2 shrink-0">
+      <!-- Role Indicator & Admin Session Controls (Always visible on main page; hidden in ?embed=1 mode) -->
+      <div id="roleControls" class="flex items-center gap-2 shrink-0">
         <span
           id="roleBadge"
           class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700"
@@ -1066,6 +1066,14 @@
       const adminToggleBtn = document.getElementById('adminToggleBtn');
       const adminLogoutBtn = document.getElementById('adminLogoutBtn');
       const roleBadge = document.getElementById('roleBadge');
+    // Sync UI between Admin Link Converter Mode and Public Viewer Mode
+    function applyRoleUI() {
+      const isAdmin = sessionStorage.getItem(AUTH_KEY) === 'true';
+      const roleControls = document.getElementById('roleControls');
+      const adminPanel = document.getElementById('adminPanel');
+      const adminToggleBtn = document.getElementById('adminToggleBtn');
+      const adminLogoutBtn = document.getElementById('adminLogoutBtn');
+      const roleBadge = document.getElementById('roleBadge');
 
       if (isPreviewingEmbed) {
         roleControls.classList.add('hidden');
@@ -1074,31 +1082,23 @@
         return;
       }
 
+      roleControls.classList.remove('hidden');
+      roleControls.classList.add('flex');
+
       if (isAdmin) {
-        roleControls.classList.remove('hidden');
-        roleControls.classList.add('flex');
         adminPanel.classList.remove('hidden');
         adminToggleBtn.classList.add('hidden');
         adminLogoutBtn.classList.remove('hidden');
         roleBadge.textContent = '🛡️ Admin Mode';
         roleBadge.className =
           'text-xs px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40';
-      } else if (isAdminPortalRequested) {
-        roleControls.classList.remove('hidden');
-        roleControls.classList.add('flex');
+      } else {
         adminPanel.classList.add('hidden');
         adminToggleBtn.classList.remove('hidden');
         adminLogoutBtn.classList.add('hidden');
-        roleBadge.textContent = '🔐 Admin Access';
+        roleBadge.textContent = isAdminPortalRequested ? '🔐 Admin Access' : '👁️ Public Viewer';
         roleBadge.className =
           'text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700';
-      } else {
-        // Default public visitor view: hide Admin login button and Admin controls completely
-        roleControls.classList.add('hidden');
-        roleControls.classList.remove('flex');
-        adminPanel.classList.add('hidden');
-        adminToggleBtn.classList.add('hidden');
-        adminLogoutBtn.classList.add('hidden');
       }
     }
 
